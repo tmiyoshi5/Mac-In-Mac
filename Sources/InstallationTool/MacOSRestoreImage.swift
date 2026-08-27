@@ -1,0 +1,43 @@
+import Common
+import Foundation
+import Virtualization
+
+#if arch(arm64)
+
+class MacOSRestoreImage: NSObject {
+    private var downloadObserver: NSKeyValueObservation?
+
+    public func download(completionHandler: @escaping () -> Void) {
+        NSLog("Attempting to download latest available restore image.")
+        VZMacOSRestoreImage.fetchLatestSupported { [self] (result: Result<VZMacOSRestoreImage, Error>) in
+            switch result {
+            case let .failure(error):
+                fatalError(error.localizedDescription)
+
+            case let .success(restoreImage):
+                downloadRestoreImage(restoreImage: restoreImage, completionHandler: completionHandler)
+            }
+        }
+    }
+
+    private func downloadRestoreImage(restoreImage: VZMacOSRestoreImage, completionHandler: @escaping () -> Void) {
+        let downloadTask = URLSession.shared.downloadTask(with: restoreImage.url) { localURL, response, error in
+            if let error = error {
+                fatalError("Download failed. \(error.localizedDescription).")
+            }
+
+            guard (try? FileManager.default.moveItem(at: localURL!, to: restoreImageURL)) != nil else {
+                fatalError("Failed to move downloaded restore image to \(restoreImageURL).")
+            }
+
+            completionHandler()
+        }
+
+        downloadObserver = downloadTask.progress.observe(\Progress.fractionCompleted, options: [.initial, .new]) { (progress, change) in
+            NSLog("Restore image download progress: \(change.newValue! * 100).")
+        }
+        downloadTask.resume()
+    }
+}
+
+#endif

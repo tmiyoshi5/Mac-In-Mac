@@ -1,0 +1,8 @@
+{
+  "cpuCount": 4,
+  "memoryGB": 6,
+  "diskSizeGB": 64,
+  "displayWidth": 1600,
+  "displayHeight": 900,
+  "displayPPI": 80
+}
